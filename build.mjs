@@ -1,33 +1,112 @@
 // build.mjs
-import fs from "node:fs";
-import path from "node:path";
 import esbuild from "esbuild";
 
-const BRIDGE_MATCHERS = [
-  /^react$/,
-  /^react\/jsx-runtime$/,
-  /^react-dom$/,
-  /^next\/.+$/,
-  /^@\/.+$/,
+const BRIDGED_EXPORTS = [
+  // React & JSX
+  "useState",
+  "useEffect",
+  "useMemo",
+  "useCallback",
+  "useRef",
+  "useContext",
+  "createContext",
+  "forwardRef",
+  "createElement",
+  "cloneElement",
+  "isValidElement",
+  "Fragment",
+  "Suspense",
+  "Children",
+  "memo",
+  "lazy",
+  "jsx",
+  "jsxs",
+  "jsxDEV",
+
+  // Next.js
+  "Link",
+  "useRouter",
+  "usePathname",
+  "useSearchParams",
+  "useParams",
+  "notFound",
+  "redirect",
+
+  // Store & Cart / Wishlist / Stock
+  "CartProvider",
+  "useCart",
+  "useReveal",
+  "WishlistProvider",
+  "useWishlist",
+  "StockProvider",
+  "useStockContext",
+
+  // Beauty shades & variant helpers
+  "getSwatchHex",
+  "getUndertoneLabel",
+  "isColorOption",
+  "normalizeShadeToken",
+  "useProductVariants",
+  "toArray",
+  "ProductVariantSelector",
+
+  // Formatting, shipping, discounts & API endpoints
+  "formatMoney",
+  "formatDate",
+  "SHIPPING_FREE_OVER",
+  "shippingFor",
+  "resolveProductPrice",
+  "API_ENDPOINTS",
 ];
 
-function shouldBridge(specifier) {
-  return BRIDGE_MATCHERS.some((rx) => rx.test(specifier));
-}
+const remoteBridgePlugin = {
+  name: "yos-remote-bridge",
+  setup(build) {
+    const matchers = [
+      /^react$/,
+      /^react\/jsx-runtime$/,
+      /^react-dom$/,
+      /^next\/.+$/,
+      /^@\/.+$/,
+    ];
 
-function collectSourceFiles(dir, acc = []) {
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      collectSourceFiles(full, acc);
-    } else if (/\.(ts|tsx|js|jsx|mjs)$/.test(entry.name)) {
-      acc.push(full);
+    for (const rx of matchers) {
+      build.onResolve({ filter: rx }, (args) => ({
+        path: args.path,
+        namespace: "yos-bridge",
+      }));
     }
-  }
-  return acc;
-}
 
-// Scan roop/ to automatically collect every named import per bridged module specifier
-function collectNamedImportsMap(rootDir) {
-  const map = new Map(); // specifier -> Set<string>
-  const files = collectSourceFiles(rootDir);
+    build.onLoad({ filter: /.*/, namespace: "yos-bridge" }, (args) => {
+      const key = JSON.stringify(args.path);
+      return {
+        contents: `
+          const rawMod = (typeof window !== "undefined" && window.__YOS_REMOTE__?.modules?.[${key}]) || {};
+          const mod = new Proxy(rawMod, {
+            get(target, prop, receiver) {
+              if (prop in target) return Reflect.get(target, prop, receiver);
+              if (target.default && prop in target.default) return target.default[prop];
+              return undefined;
+            },
+          });
+          export default mod.default ?? mod;
+          export const {
+            ${BRIDGED_EXPORTS.join(",\n            ")}
+          } = mod;
+        `,
+        loader: "js",
+      };
+    });
+  },
+};
+
+await esbuild.build({
+  entryPoints: ["roop/index.ts"],
+  bundle: true,
+  format: "esm",
+  platform: "browser",
+  jsx: "automatic",
+  minify: true,
+  outfile: "dist/roop/roop.bundle.js",
+  plugins: [remoteBridgePlugin],
+});
