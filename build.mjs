@@ -78,6 +78,10 @@ const remoteBridgePlugin = {
 
     build.onLoad({ filter: /.*/, namespace: "yos-bridge" }, (args) => {
       const key = JSON.stringify(args.path);
+      const exportLines = BRIDGED_EXPORTS.map(
+        (name) => `export const ${name} = mod[${JSON.stringify(name)}];`
+      ).join("\n");
+
       return {
         contents: `
           const rawMod = (typeof window !== "undefined" && window.__YOS_REMOTE__?.modules?.[${key}]) || {};
@@ -89,9 +93,7 @@ const remoteBridgePlugin = {
             },
           });
           export default mod.default ?? mod;
-          export const {
-            ${BRIDGED_EXPORTS.join(",\n            ")}
-          } = mod;
+          ${exportLines}
         `,
         loader: "js",
       };
