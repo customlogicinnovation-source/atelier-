@@ -418,11 +418,13 @@ export function RoopCheckoutPage({
     setError("");
 
     if (!customer) {
+      console.log("[ROOP CHECKOUT] Blocked: customer missing, redirecting to auth");
       redirectToAuth();
       return;
     }
 
     if (stockErrors.length > 0) {
+      console.log("[ROOP CHECKOUT] Blocked: stock error", stockErrors[0]);
       setError(stockErrors[0]);
       return;
     }
@@ -453,6 +455,7 @@ export function RoopCheckoutPage({
     }
 
     if (Object.keys(errors).length > 0) {
+      console.log("[ROOP CHECKOUT] Validation failed:", errors);
       setFieldErrors(errors);
       return;
     }
@@ -472,25 +475,42 @@ export function RoopCheckoutPage({
 
     try {
       if (form.paymentMethod === "cod") {
-        const res = await fetch(`/api/orders?slug=${slug}`, {
+        const url = `/api/orders?slug=${slug}`;
+        const payload = {
+          name: form.name.trim(),
+          email: cleanEmail,
+          phone: fullPhone,
+          line1: form.address.trim(),
+          city: form.city.trim(),
+          state: form.state.trim(),
+          pincode: form.pincode.trim(),
+          paymentStatus: "pending",
+          paymentMethod: "cod",
+          discount: totalSavings,
+          couponCode: appliedCoupon?.code || null,
+          lines: serializedLines,
+        };
+
+        console.log("[ROOP API CALL] POST", url, {
+          slug,
+          itemCount: serializedLines.length,
+          total,
+          payload,
+        });
+
+        const res = await fetch(url, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name: form.name.trim(),
-            email: cleanEmail,
-            phone: fullPhone,
-            line1: form.address.trim(),
-            city: form.city.trim(),
-            state: form.state.trim(),
-            pincode: form.pincode.trim(),
-            paymentStatus: "pending",
-            paymentMethod: "cod",
-            discount: totalSavings,
-            couponCode: appliedCoupon?.code || null,
-            lines: serializedLines,
-          }),
+          body: JSON.stringify(payload),
         });
         const data = await res.json();
+
+        console.log("[ROOP API RESPONSE] POST", url, {
+          ok: res.ok,
+          status: res.status,
+          data,
+        });
+
         if (!res.ok) throw new Error(data.error || "Could not place order");
 
         clear();
@@ -501,7 +521,10 @@ export function RoopCheckoutPage({
       const loaded = await loadRazorpayScript();
       if (!loaded) throw new Error("Razorpay SDK failed to load.");
 
-      const createRes = await fetch("/api/razorpay/create-order", {
+      const createUrl = "/api/razorpay/create-order";
+      console.log("[ROOP API CALL] POST", createUrl, { slug, amount: total });
+
+      const createRes = await fetch(createUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -514,6 +537,12 @@ export function RoopCheckoutPage({
       });
 
       const createData = await createRes.json();
+      console.log("[ROOP API RESPONSE] POST", createUrl, {
+        ok: createRes.ok,
+        status: createRes.status,
+        data: createData,
+      });
+
       if (!createRes.ok || !createData.success) {
         throw new Error(createData.error || "Failed to initialize payment");
       }
@@ -533,33 +562,48 @@ export function RoopCheckoutPage({
         theme: { color: "#8E3B52" },
         handler: async (response: any) => {
           try {
-            const verifyRes = await fetch("/api/razorpay/verify", {
+            const verifyUrl = "/api/razorpay/verify";
+            const verifyPayload = {
+              slug,
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+              customerName: form.name.trim(),
+              customerEmail: cleanEmail,
+              items: serializedLines,
+              subtotal,
+              shipping,
+              discount: totalSavings,
+              couponCode: appliedCoupon?.code || null,
+              totalAmount: total,
+              address: {
+                line1: form.address.trim(),
+                city: form.city.trim(),
+                state: form.state.trim(),
+                pincode: form.pincode.trim(),
+                phone: fullPhone,
+              },
+            };
+
+            console.log("[ROOP API CALL] POST", verifyUrl, {
+              slug,
+              razorpay_order_id: response.razorpay_order_id,
+              totalAmount: total,
+            });
+
+            const verifyRes = await fetch(verifyUrl, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                slug,
-                razorpay_order_id: response.razorpay_order_id,
-                razorpay_payment_id: response.razorpay_payment_id,
-                razorpay_signature: response.razorpay_signature,
-                customerName: form.name.trim(),
-                customerEmail: cleanEmail,
-                items: serializedLines,
-                subtotal,
-                shipping,
-                discount: totalSavings,
-                couponCode: appliedCoupon?.code || null,
-                totalAmount: total,
-                address: {
-                  line1: form.address.trim(),
-                  city: form.city.trim(),
-                  state: form.state.trim(),
-                  pincode: form.pincode.trim(),
-                  phone: fullPhone,
-                },
-              }),
+              body: JSON.stringify(verifyPayload),
             });
 
             const verifyData = await verifyRes.json();
+            console.log("[ROOP API RESPONSE] POST", verifyUrl, {
+              ok: verifyRes.ok,
+              status: verifyRes.status,
+              data: verifyData,
+            });
+
             if (!verifyRes.ok || !verifyData.success) {
               throw new Error(
                 verifyData.error || "Payment verification failed"
@@ -571,12 +615,14 @@ export function RoopCheckoutPage({
               `${base}?page=order-confirmed&order=${verifyData.orderNumber}`
             );
           } catch (err: any) {
+            console.log("[ROOP API ERROR] verify:", err?.message || err);
             setError(err?.message || "Payment processed but order failed");
             setLoading(false);
           }
         },
         modal: {
           ondismiss: () => {
+            console.log("[ROOP CHECKOUT] Razorpay modal dismissed");
             setError("Payment cancelled.");
             setLoading(false);
           },
@@ -585,11 +631,13 @@ export function RoopCheckoutPage({
 
       const rzp = new (window as any).Razorpay(options);
       rzp.on("payment.failed", (response: any) => {
+        console.log("[ROOP CHECKOUT] Razorpay payment failed:", response?.error);
         setError(response.error?.description || "Payment failed.");
         setLoading(false);
       });
       rzp.open();
     } catch (err: any) {
+      console.log("[ROOP API ERROR] submit:", err?.message || err);
       setError(err?.message || "Something went wrong");
       setLoading(false);
     }
