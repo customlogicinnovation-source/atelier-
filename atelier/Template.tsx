@@ -6,7 +6,7 @@ import { useMemo } from "react";
 import { CartProvider } from "@/components/cart";
 import { WishlistProvider } from "@/components/wishlist";
 import { StockProvider, useStockContext } from "@/components/stock";
-import { AtelierShell } from "./layout/AtelierShell";
+import { AtelierShell } from "./pages/layout/AtelierShell";
 import { AtelierHero } from "./sections/Hero";
 import { AtelierCategoryGrid } from "./sections/CategoryGrid";
 import { AtelierFeaturedDrops } from "./sections/FeaturedDrops";
