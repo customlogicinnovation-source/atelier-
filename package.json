@@ -1,0 +1,13 @@
+{
+  "name": "atelier-templates",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build:roop": "esbuild roop/index.ts --bundle --format=esm --platform=browser --jsx=automatic --minify --external:react --external:react-dom --external:next/* --external:@/* --outfile=dist/roop/roop.bundle.js",
+    "build:atelier": "esbuild atelier/index.ts --bundle --format=esm --platform=browser --jsx=automatic --minify --external:react --external:react-dom --external:next/* --external:@/* --outfile=dist/atelier/atelier.bundle.js",
+    "build": "npm run build:roop && npm run build:atelier"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.2"
+  }
+}
