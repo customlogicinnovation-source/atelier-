@@ -58,7 +58,6 @@ export function RoopTemplate(props: RoopTemplateProps) {
     page = "home",
     base,
     store = null,
-    storeId,
     storeSlug,
     storeName = "ROOP",
     customer = null,
@@ -94,10 +93,16 @@ export function RoopTemplate(props: RoopTemplateProps) {
       name: storeName || "ROOP",
     };
 
+  const resolvedStoreName = storeName || resolvedStoreObj?.name || "ROOP";
+
   const activeCategory: UICategory =
     category ||
     (initialCategory
-      ? {
+      ? categories.find(
+          (c) =>
+            c.slug.toLowerCase() === initialCategory.toLowerCase() ||
+            c.name.toLowerCase() === initialCategory.toLowerCase()
+        ) || {
           id: initialCategory,
           name: initialCategory,
           slug: initialCategory,
@@ -114,6 +119,14 @@ export function RoopTemplate(props: RoopTemplateProps) {
           count: 0,
         });
 
+  const activeSubcategory: UISubcategory | null = initialSubcategory
+    ? subcategories.find(
+        (s) =>
+          s.slug.toLowerCase() === initialSubcategory.toLowerCase() ||
+          s.name.toLowerCase() === initialSubcategory.toLowerCase()
+      ) || null
+    : null;
+
   const renderPageContent = () => {
     switch (page) {
       case "products":
@@ -121,15 +134,14 @@ export function RoopTemplate(props: RoopTemplateProps) {
         return (
           <RoopShopPage
             base={base}
-            storeId={storeId}
-            storeSlug={resolvedSlug}
+            storeName={resolvedStoreName}
             products={products}
             categories={categories}
-            initialCategory={initialCategory}
-            initialSubcategory={initialSubcategory}
+            subcategories={subcategories}
+            stockMap={stockMap}
+            discounts={discounts}
             initialQuery={initialQuery}
             initialFilter={initialFilter}
-            stockMap={stockMap}
           />
         );
 
@@ -138,15 +150,14 @@ export function RoopTemplate(props: RoopTemplateProps) {
         return (
           <RoopCollectionPage
             base={base}
-            storeId={storeId}
-            storeSlug={resolvedSlug}
+            storeName={resolvedStoreName}
             category={activeCategory}
+            subcategory={activeSubcategory}
             categories={categories}
             subcategories={subcategories}
             products={products}
-            allProducts={products}
             stockMap={stockMap}
-            initialSubcategory={initialSubcategory}
+            discounts={discounts}
           />
         );
 
@@ -215,9 +226,6 @@ export function RoopTemplate(props: RoopTemplateProps) {
         return (
           <RoopAccountPage
             base={base}
-            slug={resolvedSlug}
-            customer={customer}
-            initialMode={page === "account-register" || page === "register" ? "register" : "signin"}
             products={products}
             stockMap={stockMap}
             discounts={discounts}
@@ -262,7 +270,7 @@ export function RoopTemplate(props: RoopTemplateProps) {
         return (
           <RoopHomePage
             base={base}
-            storeName={storeName || resolvedStoreObj?.name || "ROOP"}
+            storeName={resolvedStoreName}
             products={products}
             categories={categories}
             subcategories={subcategories}
