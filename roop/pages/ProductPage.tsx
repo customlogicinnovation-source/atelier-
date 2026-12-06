@@ -519,7 +519,7 @@ export function RoopProductPage({
 
   return (
     <section className="min-h-screen bg-gradient-to-b from-[#FFF8FA] via-white to-[#FCF2F5] pb-20 text-[#1E191B] sm:pb-12">
-      <style jsx global>{`
+      <style>{`
         @keyframes roopGlassSweep {
           0% {
             transform: translateX(-145%) skewX(-20deg);
@@ -567,8 +567,7 @@ export function RoopProductPage({
         }
         .roop-glass-cta::before {
           content: "";
-          position: absolute;
-          inset: 1px;
+          position: inset: 1px;
           border-radius: inherit;
           background: linear-gradient(
             180deg,
@@ -1284,7 +1283,7 @@ export function RoopProductPage({
         </div>
       )}
 
-      <style jsx global>{`
+      <style>{`
         html[data-roop-lightbox="open"],
         html[data-roop-lightbox="open"] body {
           overflow: hidden !important;
