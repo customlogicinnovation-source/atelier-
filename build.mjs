@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import esbuild from "esbuild";
 
 const BRIDGED_EXPORTS = [
@@ -58,6 +59,22 @@ const BRIDGED_EXPORTS = [
   "API_ENDPOINTS",
 ];
 
+const stripStyledJsxPlugin = {
+  name: "strip-styled-jsx",
+  setup(build) {
+    build.onLoad({ filter: /\.(tsx|jsx)$/ }, async (args) => {
+      let source = await fs.promises.readFile(args.path, "utf8");
+      if (source.includes("<style")) {
+        source = source.replace(/<style\s+[^>]*\bjsx\b[^>]*>/g, "<style>");
+      }
+      return {
+        contents: source,
+        loader: args.path.endsWith(".tsx") ? "tsx" : "jsx",
+      };
+    });
+  },
+};
+
 const remoteBridgePlugin = {
   name: "yos-remote-bridge",
   setup(build) {
@@ -109,5 +126,5 @@ await esbuild.build({
   jsx: "automatic",
   minify: true,
   outfile: "dist/roop/roop.bundle.js",
-  plugins: [remoteBridgePlugin],
+  plugins: [stripStyledJsxPlugin, remoteBridgePlugin],
 });
