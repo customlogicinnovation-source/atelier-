@@ -208,9 +208,16 @@ export function RoopTemplate(props: RoopTemplateProps) {
         );
 
       case "account":
+      case "account-register":
+      case "account-login":
+      case "login":
+      case "register":
         return (
           <RoopAccountPage
             base={base}
+            slug={resolvedSlug}
+            customer={customer}
+            initialMode={page === "account-register" || page === "register" ? "register" : "signin"}
             products={products}
             stockMap={stockMap}
             discounts={discounts}
