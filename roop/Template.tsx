@@ -217,8 +217,7 @@ export function RoopTemplate(props: RoopTemplateProps) {
             discounts={discounts}
           />
         );
-
-      case "account":
+case "account":
       case "account-register":
       case "account-login":
       case "login":
@@ -226,13 +225,19 @@ export function RoopTemplate(props: RoopTemplateProps) {
         return (
           <RoopAccountPage
             base={base}
+            slug={resolvedSlug}
+            customer={customer}
+            mode={page === "account" ? "dashboard" : page}
+            storeName={resolvedStoreName}
+            orders={orders}
             products={products}
             stockMap={stockMap}
             discounts={discounts}
           />
         );
 
-      case "my-reviews":
+
+        case "my-reviews":
       case "reviews":
         return (
           <RoopMyReviewsPage
