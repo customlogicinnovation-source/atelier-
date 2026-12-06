@@ -4,10 +4,11 @@ on:
   push:
     branches:
       - main
-    paths:
+  paths:
       - "roop/**"
       - "manifest.json"
       - "package.json"
+      - "build.mjs"
       - ".github/workflows/build-templates.yml"
   workflow_dispatch:
 
