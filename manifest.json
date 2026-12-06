@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "name": "atelier-templates",
+  "version": "1.0.0",
+  "description": "External store templates repository for Your Own Store (YOS)",
+  "defaultTemplate": "beauty.roop",
+  "templates": {
+    "beauty.roop": {
+      "id": "beauty.roop",
+      "name": "Roop",
+      "category": "beauty",
+      "version": "1.0.0",
+      "path": "roop",
+      "entry": "roop/index.ts",
+      "component": "roop/Template.tsx",
+      "assets": {
+        "bundle": "roop/dist/roop.bundle.js",
+        "css": "roop/dist/roop.css"
+      }
+    }
+  }
+}
