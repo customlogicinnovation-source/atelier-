@@ -8,6 +8,7 @@
     "build": "npm run build:roop && npm run build:atelier"
   },
   "devDependencies": {
-    "esbuild": "^0.24.2"
+    "esbuild": "^0.24.2",
+    "lucide-react": "^0.460.0"
   }
 }
