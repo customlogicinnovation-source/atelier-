@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build:roop": "esbuild roop/index.ts --bundle --format=esm --platform=browser --jsx=automatic --minify --external:react --external:react-dom --external:next/* --external:@/* --outfile=dist/roop/roop.bundle.js",
+    "build:roop": "node build.mjs",
     "build": "npm run build:roop"
   },
   "devDependencies": {
