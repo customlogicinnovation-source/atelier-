@@ -1,4 +1,3 @@
-// build.mjs
 import esbuild from "esbuild";
 
 const BRIDGED_EXPORTS = [
