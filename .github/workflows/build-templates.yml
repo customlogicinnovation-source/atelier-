@@ -6,7 +6,6 @@ on:
       - main
     paths:
       - "roop/**"
-      - "atelier/**"
       - "manifest.json"
       - "package.json"
       - ".github/workflows/build-templates.yml"
@@ -31,15 +30,10 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Build template bundles
+      - name: Build roop bundle
         run: |
-          mkdir -p dist/roop dist/atelier
-          if [ -f "roop/index.ts" ]; then
-            npm run build:roop
-          fi
-          if [ -f "atelier/index.ts" ]; then
-            npm run build:atelier
-          fi
+          mkdir -p dist/roop
+          npm run build:roop
           cp manifest.json dist/manifest.json
 
       - name: Read version from manifest.json
@@ -64,4 +58,3 @@ jobs:
           files: |
             dist/manifest.json
             dist/roop/roop.bundle.js
-            dist/atelier/atelier.bundle.js
