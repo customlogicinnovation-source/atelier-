@@ -1,0 +1,67 @@
+name: Build & Publish YOS Templates
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "roop/**"
+      - "atelier/**"
+      - "manifest.json"
+      - "package.json"
+      - ".github/workflows/build-templates.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build template bundles
+        run: |
+          mkdir -p dist/roop dist/atelier
+          if [ -f "roop/index.ts" ]; then
+            npm run build:roop
+          fi
+          if [ -f "atelier/index.ts" ]; then
+            npm run build:atelier
+          fi
+          cp manifest.json dist/manifest.json
+
+      - name: Read version from manifest.json
+        id: meta
+        run: |
+          VERSION=$(node -p "require('./manifest.json').version || '1.0.0'")
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+
+      - name: Upload workflow build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: yos-templates-v${{ steps.meta.outputs.version }}
+          path: dist/
+
+      - name: Publish GitHub Release Assets
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.meta.outputs.version }}
+          name: YOS Templates v${{ steps.meta.outputs.version }}
+          generate_release_notes: true
+          make_latest: true
+          files: |
+            dist/manifest.json
+            dist/roop/roop.bundle.js
+            dist/atelier/atelier.bundle.js
