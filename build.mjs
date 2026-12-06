@@ -1,49 +1,33 @@
 // build.mjs
+import fs from "node:fs";
+import path from "node:path";
 import esbuild from "esbuild";
 
-const remoteBridgePlugin = {
-  name: "yos-remote-bridge",
-  setup(build) {
-    // 1. React & JSX runtime
-    build.onResolve({ filter: /^react$/ }, () => ({ path: "react", namespace: "yos-bridge" }));
-    build.onResolve({ filter: /^react\/jsx-runtime$/ }, () => ({ path: "react/jsx-runtime", namespace: "yos-bridge" }));
-    build.onResolve({ filter: /^react-dom$/ }, () => ({ path: "react-dom", namespace: "yos-bridge" }));
+const BRIDGE_MATCHERS = [
+  /^react$/,
+  /^react\/jsx-runtime$/,
+  /^react-dom$/,
+  /^next\/.+$/,
+  /^@\/.+$/,
+];
 
-    // 2. Next.js modules (next/link, next/navigation, next/image)
-    build.onResolve({ filter: /^next\/.+$/ }, (args) => ({ path: args.path, namespace: "yos-bridge" }));
+function shouldBridge(specifier) {
+  return BRIDGE_MATCHERS.some((rx) => rx.test(specifier));
+}
 
-    // 3. YOS internal aliases (@/components/..., @/lib/...)
-    build.onResolve({ filter: /^@\/.+$/ }, (args) => ({ path: args.path, namespace: "yos-bridge" }));
+function collectSourceFiles(dir, acc = []) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      collectSourceFiles(full, acc);
+    } else if (/\.(ts|tsx|js|jsx|mjs)$/.test(entry.name)) {
+      acc.push(full);
+    }
+  }
+  return acc;
+}
 
-    build.onLoad({ filter: /.*/, namespace: "yos-bridge" }, (args) => {
-      const key = JSON.stringify(args.path);
-      return {
-        contents: `
-          const mod = (typeof window !== "undefined" && window.__YOS_REMOTE__?.modules?.[${key}]) || {};
-          export default mod.default ?? mod;
-          export const {
-            useState, useEffect, useMemo, useCallback, useRef, useContext, createContext, Fragment, Suspense,
-            jsx, jsxs,
-            CartProvider, useCart,
-            WishlistProvider, useWishlist,
-            StockProvider, useStockContext,
-            Link, useRouter, usePathname, useSearchParams, useParams, notFound,
-          } = mod;
-          export * from "data:text/javascript,";
-        `,
-        loader: "js",
-      };
-    });
-  },
-};
-
-await esbuild.build({
-  entryPoints: ["roop/index.ts"],
-  bundle: true,
-  format: "esm",
-  platform: "browser",
-  jsx: "automatic",
-  minify: true,
-  outfile: "dist/roop/roop.bundle.js",
-  plugins: [remoteBridgePlugin],
-});
+// Scan roop/ to automatically collect every named import per bridged module specifier
+function collectNamedImportsMap(rootDir) {
+  const map = new Map(); // specifier -> Set<string>
+  const files = collectSourceFiles(rootDir);
