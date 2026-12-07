@@ -42,10 +42,17 @@ const BRIDGED_EXPORTS = [
   "StockProvider",
   "useStockContext",
 
-  // Beauty shades & variant helpers
+  // Hooks & Actions (Atelier + Multi-template)
+  "useProductFilter",
+  "useOrderItemReview",
+  "saveContactQueryAction",
+  "getPublicStorageUrl",
+
+  // Shades & Variant helpers
   "getSwatchHex",
   "getUndertoneLabel",
   "isColorOption",
+  "isMeasurementOption",
   "normalizeShadeToken",
   "useProductVariants",
   "toArray",
@@ -59,7 +66,6 @@ const BRIDGED_EXPORTS = [
   "resolveProductPrice",
   "API_ENDPOINTS",
 ];
-
 const TEMPLATES = {
   roop: {
     entry: "roop/index.ts",
