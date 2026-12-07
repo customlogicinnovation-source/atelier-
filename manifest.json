@@ -17,6 +17,18 @@
         "bundle": "roop/dist/roop.bundle.js",
         "css": "roop/dist/roop.css"
       }
+    },
+    "fashion.atelier": {
+      "id": "fashion.atelier",
+      "name": "Atelier",
+      "category": "fashion",
+      "version": "1.0.0",
+      "path": "atelier",
+      "entry": "atelier/index.ts",
+      "component": "atelier/Template.tsx",
+      "assets": {
+        "bundle": "atelier/dist/atelier.bundle.js"
+      }
     }
   }
 }
