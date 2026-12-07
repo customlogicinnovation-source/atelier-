@@ -14,8 +14,7 @@
       "entry": "roop/index.ts",
       "component": "roop/Template.tsx",
       "assets": {
-        "bundle": "roop/dist/roop.bundle.js",
-        "css": "roop/dist/roop.css"
+        "bundle": "dist/roop/roop.bundle.js"
       }
     },
     "fashion.atelier": {
@@ -27,7 +26,7 @@
       "entry": "atelier/index.ts",
       "component": "atelier/Template.tsx",
       "assets": {
-        "bundle": "atelier/dist/atelier.bundle.js"
+        "bundle": "dist/atelier/atelier.bundle.js"
       }
     }
   }
