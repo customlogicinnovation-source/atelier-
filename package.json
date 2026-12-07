@@ -3,8 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build:roop": "node build.mjs",
-    "build": "npm run build:roop"
+    "build:roop": "node build.mjs roop",
+    "build:atelier": "node build.mjs atelier",
+    "build": "node build.mjs all"
   },
   "devDependencies": {
     "esbuild": "^0.24.2",
