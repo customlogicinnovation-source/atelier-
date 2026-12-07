@@ -1,8 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 import esbuild from "esbuild";
 
 const ROOT = process.cwd();
+const DIST_DIR = path.join(ROOT, "dist");
 
 const IGNORED_DIRS = new Set([
   "node_modules",
@@ -82,6 +84,82 @@ function walkFiles(dirPath, acc = []) {
   return acc;
 }
 
+function findTemplateCssFiles(dirPath) {
+  const found = [];
+  function walk(current) {
+    if (!fs.existsSync(current)) return;
+    for (const item of fs.readdirSync(current, { withFileTypes: true })) {
+      if (item.name.startsWith(".") || item.name === "node_modules" || item.name === "dist") {
+        continue;
+      }
+      const full = path.join(current, item.name);
+      if (item.isDirectory()) {
+        walk(full);
+      } else if (item.name.endsWith(".css") && !item.name.startsWith("_")) {
+        found.push(full.replace(/\\/g, "/"));
+      }
+    }
+  }
+  walk(dirPath);
+  return found;
+}
+
+function getTailwindCliBin() {
+  const binName = process.platform === "win32" ? "tailwindcss.cmd" : "tailwindcss";
+  const localBin = path.join(ROOT, "node_modules", ".bin", binName);
+  if (fs.existsSync(localBin)) return localBin;
+  return binName;
+}
+
+function buildTemplateCss(slug, templateDir, outCssFile) {
+  const tempInput = path.join(path.dirname(outCssFile), `_${slug}.tailwind.input.css`);
+  const absDir = path.resolve(templateDir).replace(/\\/g, "/");
+  const extraCssImports = findTemplateCssFiles(templateDir)
+    .map((cssPath) => `@import "${cssPath}";`)
+    .join("\n");
+
+  const cssEntry = `
+@import "tailwindcss/theme.css";
+@import "tailwindcss/utilities.css";
+@source "${absDir}";
+${extraCssImports}
+`.trim();
+
+  fs.mkdirSync(path.dirname(outCssFile), { recursive: true });
+  fs.writeFileSync(tempInput, cssEntry, "utf8");
+
+  try {
+    const cliBin = getTailwindCliBin();
+    execFileSync(cliBin, ["-i", tempInput, "-o", outCssFile, "--minify"], {
+      stdio: "inherit",
+    });
+  } catch (err) {
+    console.warn(`[css] Warning for "${slug}":`, err?.message || err);
+    if (!fs.existsSync(outCssFile)) {
+      fs.writeFileSync(outCssFile, "", "utf8");
+    }
+  } finally {
+    if (fs.existsSync(tempInput)) {
+      fs.unlinkSync(tempInput);
+    }
+  }
+}
+
+function resolveBuildVersion() {
+  for (const candidate of [
+    path.join(ROOT, "manifest.json"),
+    path.join(DIST_DIR, "manifest.json"),
+  ]) {
+    if (fs.existsSync(candidate)) {
+      try {
+        const parsed = JSON.parse(fs.readFileSync(candidate, "utf8"));
+        if (parsed?.version) return String(parsed.version);
+      } catch {}
+    }
+  }
+  return "1.0.0";
+}
+
 function scanAutoBridgedExports(templateDir) {
   const names = new Set(CORE_BRIDGE_EXPORTS);
   const files = walkFiles(templateDir);
@@ -135,6 +213,7 @@ function discoverTemplates() {
         dir: path.join(ROOT, slug),
         entry: entryFile,
         outfile: `dist/${slug}/${slug}.bundle.js`,
+        outcss: `dist/${slug}/${slug}.bundle.css`,
       };
     }
   }
@@ -211,6 +290,7 @@ if (targets.length === 0) {
 }
 
 let builtCount = 0;
+const templatesManifest = {};
 
 for (const [slug, cfg] of targets) {
   try {
@@ -228,8 +308,16 @@ for (const [slug, cfg] of targets) {
       plugins: [stripStyledJsxPlugin, createRemoteBridgePlugin(autoExports)],
     });
 
+    buildTemplateCss(slug, cfg.dir, cfg.outcss);
+
+    templatesManifest[slug] = {
+      slug,
+      js: `${slug}.bundle.js`,
+      css: `${slug}.bundle.css`,
+    };
+
     console.log(
-      `[built] ${slug} -> ${cfg.outfile} (${autoExports.length} auto-bridged exports)`
+      `[built] ${slug} -> ${cfg.outfile} + ${cfg.outcss} (${autoExports.length} auto-bridged exports)`
     );
     builtCount++;
   } catch (err) {
@@ -243,3 +331,18 @@ for (const [slug, cfg] of targets) {
 if (builtCount === 0) {
   process.exit(1);
 }
+
+fs.mkdirSync(DIST_DIR, { recursive: true });
+fs.writeFileSync(
+  path.join(DIST_DIR, "manifest.json"),
+  JSON.stringify(
+    {
+      version: resolveBuildVersion(),
+      builtAt: new Date().toISOString(),
+      templates: templatesManifest,
+    },
+    null,
+    2
+  ) + "\n",
+  "utf8"
+);
