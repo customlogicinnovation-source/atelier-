@@ -19,7 +19,7 @@ const IGNORED_DIRS = new Set([
 const BRIDGE_MODULE_REGEX =
   /^(react|react\/jsx-runtime|react-dom|next\/.+|@\/.+)$/;
 
-// Standard React, JSX & Next primitives needed by templates & packages like lucide-react
+// Always include standard React, JSX & Next primitives so libraries like lucide-react never fail
 const CORE_BRIDGE_EXPORTS = [
   "jsx",
   "jsxs",
