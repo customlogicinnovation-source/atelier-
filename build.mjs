@@ -19,6 +19,55 @@ const IGNORED_DIRS = new Set([
 const BRIDGE_MODULE_REGEX =
   /^(react|react\/jsx-runtime|react-dom|next\/.+|@\/.+)$/;
 
+// Standard React, JSX & Next primitives needed by templates & packages like lucide-react
+const CORE_BRIDGE_EXPORTS = [
+  "jsx",
+  "jsxs",
+  "jsxDEV",
+  "Fragment",
+  "Children",
+  "Component",
+  "PureComponent",
+  "StrictMode",
+  "Suspense",
+  "Profiler",
+  "createElement",
+  "cloneElement",
+  "isValidElement",
+  "createContext",
+  "forwardRef",
+  "memo",
+  "lazy",
+  "startTransition",
+  "useId",
+  "useState",
+  "useEffect",
+  "useLayoutEffect",
+  "useInsertionEffect",
+  "useMemo",
+  "useCallback",
+  "useRef",
+  "useContext",
+  "useReducer",
+  "useImperativeHandle",
+  "useDebugValue",
+  "useSyncExternalStore",
+  "useTransition",
+  "useDeferredValue",
+  "useOptimistic",
+  "useActionState",
+  "useFormStatus",
+  "useFormState",
+  "Link",
+  "useRouter",
+  "usePathname",
+  "useSearchParams",
+  "useParams",
+  "notFound",
+  "redirect",
+  "permanentRedirect",
+];
+
 function walkFiles(dirPath, acc = []) {
   if (!fs.existsSync(dirPath)) return acc;
   for (const item of fs.readdirSync(dirPath, { withFileTypes: true })) {
@@ -34,7 +83,7 @@ function walkFiles(dirPath, acc = []) {
 }
 
 function scanAutoBridgedExports(templateDir) {
-  const names = new Set(["jsx", "jsxs", "jsxDEV", "Fragment"]);
+  const names = new Set(CORE_BRIDGE_EXPORTS);
   const files = walkFiles(templateDir);
 
   const namedImportRegex =
