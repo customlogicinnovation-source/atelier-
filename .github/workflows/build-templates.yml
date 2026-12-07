@@ -63,7 +63,7 @@ jobs:
           TAG="v$VERSION"
           gh release create "$TAG" --generate-notes || true
           shopt -s nullglob
-          ASSETS=(dist/manifest.json dist/*/*.bundle.js)
+          ASSETS=(dist/manifest.json dist/*/*.bundle.js dist/*/*.bundle.css)
           echo "Publishing assets: ${ASSETS[*]}"
           gh release upload "$TAG" "${ASSETS[@]}" --clobber
         env:
