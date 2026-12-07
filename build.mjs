@@ -21,7 +21,6 @@ const IGNORED_DIRS = new Set([
 const BRIDGE_MODULE_REGEX =
   /^(react|react\/jsx-runtime|react-dom|next\/.+|@\/.+)$/;
 
-// Always include standard React, JSX & Next primitives so libraries like lucide-react never fail
 const CORE_BRIDGE_EXPORTS = [
   "jsx",
   "jsxs",
@@ -89,7 +88,11 @@ function findTemplateCssFiles(dirPath) {
   function walk(current) {
     if (!fs.existsSync(current)) return;
     for (const item of fs.readdirSync(current, { withFileTypes: true })) {
-      if (item.name.startsWith(".") || item.name === "node_modules" || item.name === "dist") {
+      if (
+        item.name.startsWith(".") ||
+        item.name === "node_modules" ||
+        item.name === "dist"
+      ) {
         continue;
       }
       const full = path.join(current, item.name);
@@ -105,14 +108,18 @@ function findTemplateCssFiles(dirPath) {
 }
 
 function getTailwindCliBin() {
-  const binName = process.platform === "win32" ? "tailwindcss.cmd" : "tailwindcss";
+  const binName =
+    process.platform === "win32" ? "tailwindcss.cmd" : "tailwindcss";
   const localBin = path.join(ROOT, "node_modules", ".bin", binName);
   if (fs.existsSync(localBin)) return localBin;
   return binName;
 }
 
 function buildTemplateCss(slug, templateDir, outCssFile) {
-  const tempInput = path.join(path.dirname(outCssFile), `_${slug}.tailwind.input.css`);
+  const tempInput = path.join(
+    path.dirname(outCssFile),
+    `_${slug}.tailwind.input.css`
+  );
   const absDir = path.resolve(templateDir).replace(/\\/g, "/");
   const extraCssImports = findTemplateCssFiles(templateDir)
     .map((cssPath) => `@import "${cssPath}";`)
@@ -145,17 +152,38 @@ ${extraCssImports}
   }
 }
 
-function resolveBuildVersion() {
-  for (const candidate of [
-    path.join(ROOT, "manifest.json"),
-    path.join(DIST_DIR, "manifest.json"),
-  ]) {
-    if (fs.existsSync(candidate)) {
-      try {
-        const parsed = JSON.parse(fs.readFileSync(candidate, "utf8"));
-        if (parsed?.version) return String(parsed.version);
-      } catch {}
+function readRootManifest() {
+  const rootManifestPath = path.join(ROOT, "manifest.json");
+  if (!fs.existsSync(rootManifestPath)) return null;
+  try {
+    return JSON.parse(fs.readFileSync(rootManifestPath, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+function resolveTemplateId(slug, rootManifest) {
+  if (rootManifest?.templates && typeof rootManifest.templates === "object") {
+    for (const [id, entry] of Object.entries(rootManifest.templates)) {
+      const entrySlug = String(entry?.slug || entry?.path || id.split(".").pop() || "")
+        .toLowerCase()
+        .trim();
+      if (entrySlug === slug) {
+        return id;
+      }
     }
+  }
+  return slug;
+}
+
+function resolveBuildVersion(rootManifest) {
+  if (rootManifest?.version) return String(rootManifest.version);
+  const distManifestPath = path.join(DIST_DIR, "manifest.json");
+  if (fs.existsSync(distManifestPath)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(distManifestPath, "utf8"));
+      if (parsed?.version) return String(parsed.version);
+    } catch {}
   }
   return "1.0.0";
 }
@@ -271,6 +299,7 @@ function createRemoteBridgePlugin(autoExports) {
   };
 }
 
+const rootManifest = readRootManifest();
 const TEMPLATES = discoverTemplates();
 const requestedArg = (process.argv[2] || "all").toLowerCase().trim();
 const targets =
@@ -310,7 +339,9 @@ for (const [slug, cfg] of targets) {
 
     buildTemplateCss(slug, cfg.dir, cfg.outcss);
 
+    const templateId = resolveTemplateId(slug, rootManifest);
     templatesManifest[slug] = {
+      id: templateId,
       slug,
       js: `${slug}.bundle.js`,
       css: `${slug}.bundle.css`,
@@ -337,7 +368,7 @@ fs.writeFileSync(
   path.join(DIST_DIR, "manifest.json"),
   JSON.stringify(
     {
-      version: resolveBuildVersion(),
+      version: resolveBuildVersion(rootManifest),
       builtAt: new Date().toISOString(),
       templates: templatesManifest,
     },
