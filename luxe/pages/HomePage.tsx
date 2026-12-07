@@ -57,12 +57,6 @@ export function FashionHomePage({
 
   return (
     <div className="luxe-bg relative overflow-hidden">
-      {/* TEMPORARY BUNDLE / CSS CHECK BANNER — remove after verification */}
-      <div className="relative z-20 border-b border-amber-400/50 bg-amber-300 px-4 py-2 text-center text-[11px] font-extrabold uppercase tracking-[0.2em] text-zinc-950">
-        TEMP CHECK: LUXE REMOTE BUNDLE &amp; CSS ACTIVE ({slug || "store"})
-      </div>
-
-      {/* Ambient orbs */}
       <div
         aria-hidden
         className="pointer-events-none absolute -top-40 -right-40 z-0 h-[560px] w-[560px] rounded-full bg-[#B8935A]/15 blur-[140px]"
