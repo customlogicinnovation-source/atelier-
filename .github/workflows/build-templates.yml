@@ -4,13 +4,6 @@ on:
   push:
     branches:
       - main
-    paths:
-      - "roop/**"
-      - "atelier/**"
-      - "manifest.json"
-      - "package.json"
-      - "build.mjs"
-      - ".github/workflows/build-templates.yml"
   workflow_dispatch:
 
 permissions:
@@ -32,12 +25,13 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Build template bundles
+      - name: Auto-sync package.json & manifest.json from folders
+        run: node scripts/sync-templates.mjs
+
+      - name: Build all discovered template bundles
         run: |
-          mkdir -p dist/roop dist/atelier
-          npm run build:roop
-          npm run build:atelier
-          cp manifest.json dist/manifest.json
+          mkdir -p dist
+          node build.mjs all
 
       - name: Read version from manifest.json
         id: meta
@@ -51,14 +45,11 @@ jobs:
           name: yos-templates-v${{ steps.meta.outputs.version }}
           path: dist/
 
-      - name: Publish GitHub Release Assets
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ steps.meta.outputs.version }}
-          name: YOS Templates v${{ steps.meta.outputs.version }}
-          generate_release_notes: true
-          make_latest: true
-          files: |
-            dist/manifest.json
-            dist/roop/roop.bundle.js
-            dist/atelier/atelier.bundle.js
+      - name: Publish available GitHub Release Assets
+        run: |
+          shopt -s nullglob
+          ASSETS=(dist/manifest.json dist/*/*.bundle.js)
+          echo "Publishing assets: ${ASSETS[*]}"
+          gh release upload "v${{ steps.meta.outputs.version }}" "${ASSETS[@]}" --clobber || true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
