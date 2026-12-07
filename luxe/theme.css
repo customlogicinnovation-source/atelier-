@@ -1,0 +1,40 @@
+/* ─── Luxe Theme Tokens ─── */
+:root {
+  --luxe-ink: #14110D;
+  --luxe-ink-soft: #2A231B;
+  --luxe-cream: #F7F1E6;
+  --luxe-cream-deep: #EDE4D3;
+  --luxe-gold: #B8935A;
+  --luxe-gold-soft: #D9C29A;
+  --luxe-line: #E2D8C5;
+  --luxe-muted: #7A6E5D;
+
+  --luxe-display: "Playfair Display", "Cormorant Garamond", Georgia, serif;
+  --luxe-body: "Inter", system-ui, sans-serif;
+
+  --luxe-radius: 20px;
+  --luxe-shadow-soft: 0 1px 2px rgba(20,17,13,.04), 0 12px 40px -12px rgba(20,17,13,.10);
+  --luxe-shadow-lift: 0 2px 4px rgba(20,17,13,.05), 0 24px 60px -20px rgba(20,17,13,.18);
+}
+
+/* ─── Ambient Background (fixes flat cream) ─── */
+.luxe-bg {
+  position: relative;
+  background:
+    radial-gradient(1200px 800px at 85% -10%, rgba(184,147,90,.14), transparent 60%),
+    radial-gradient(900px 700px at -10% 20%, rgba(217,194,154,.18), transparent 55%),
+    linear-gradient(180deg, #FAF5EB 0%, #F5EDDD 55%, #EFE4CE 100%);
+}
+.luxe-bg::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: .35;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.45'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+}
+
+/* ─── Display font class ─── */
+.font-display { font-family: var(--luxe-display); font-feature-settings: "liga","dlig"; }
