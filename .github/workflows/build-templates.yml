@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "roop/**"
+      - "atelier/**"
       - "manifest.json"
       - "package.json"
       - "build.mjs"
@@ -31,10 +32,11 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Build roop bundle
+      - name: Build template bundles
         run: |
-          mkdir -p dist/roop
+          mkdir -p dist/roop dist/atelier
           npm run build:roop
+          npm run build:atelier
           cp manifest.json dist/manifest.json
 
       - name: Read version from manifest.json
@@ -59,3 +61,4 @@ jobs:
           files: |
             dist/manifest.json
             dist/roop/roop.bundle.js
+            dist/atelier/atelier.bundle.js
