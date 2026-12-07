@@ -1,4 +1,3 @@
-// src/templates/fashion/luxe/pages/HomePage.tsx
 "use client";
 
 import Link from "next/link";
@@ -12,6 +11,9 @@ import {
   Star,
   Quote,
   ArrowUpRight,
+  Play,
+  Crown,
+  Check,
 } from "lucide-react";
 import { LuxeProductCard } from "../ui/ProductCard";
 
@@ -35,10 +37,9 @@ export function FashionHomePage({
   stockMap = {},
 }: FashionHomePageProps) {
   const base = `/store/${slug}`;
-  const safeProducts = products || [];
-  const safeCategories = categories || [];
+  const safeProducts = Array.isArray(products) ? products : [];
+  const safeCategories = Array.isArray(categories) ? categories : [];
 
-  // Dynamic reviews from actual products
   const dynamicReviews = useMemo(() => {
     const allReviews: any[] = [];
     safeProducts.forEach((p) => {
@@ -56,55 +57,64 @@ export function FashionHomePage({
   }, [safeProducts]);
 
   return (
-    <div className="luxe-bg relative overflow-hidden">
+    <div className="luxe-bg relative min-h-screen overflow-hidden bg-[#F7F2E9] text-[#14110D]">
+      {/* Ambient Radial Glows */}
       <div
         aria-hidden
-        className="pointer-events-none absolute -top-40 -right-40 z-0 h-[560px] w-[560px] rounded-full bg-[#B8935A]/15 blur-[140px]"
+        className="pointer-events-none absolute -top-48 right-[-10%] z-0 h-[620px] w-[620px] rounded-full bg-[#B8935A]/18 blur-[150px]"
       />
       <div
         aria-hidden
-        className="pointer-events-none absolute top-[45%] -left-48 z-0 h-[480px] w-[480px] rounded-full bg-[#D9C29A]/25 blur-[120px]"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute bottom-[8%] right-[10%] z-0 h-[420px] w-[420px] rounded-full bg-[#B8935A]/12 blur-[110px]"
+        className="pointer-events-none absolute top-[38%] left-[-12%] z-0 h-[520px] w-[520px] rounded-full bg-[#D9C29A]/25 blur-[130px]"
       />
 
       <div className="relative z-10">
-        <HeroSection
+        {/* 1. Split Editorial + Floating Glass Hero */}
+        <EditorialHeroSection
           base={base}
-          heroProduct={safeProducts[0]}
           products={safeProducts}
           store={store}
+          banners={banners}
         />
 
+        {/* 2. Luxury Atelier Ticker Bar */}
+        <AtelierMarqueeStrip store={store} />
+
+        {/* 3. Bento / Asymmetric Category Showcase */}
         {safeCategories.length > 0 && (
-          <CategoryTiles
+          <BentoCategorySection
             base={base}
             categories={safeCategories}
             products={safeProducts}
           />
         )}
 
+        {/* 4. Interactive Filtered Featured Collection */}
         {safeProducts.length > 0 && (
-          <FeaturedProducts
+          <CuratedCollectionSection
             base={base}
-            products={safeProducts.slice(0, 8)}
+            products={safeProducts}
+            categories={safeCategories}
             stockMap={stockMap}
           />
         )}
 
+        {/* 5. Signature Atelier Spotlight Banner */}
+        <AtelierCraftSpotlight base={base} store={store} products={safeProducts} />
+
+        {/* 6. Client Testimonials */}
         {dynamicReviews.length > 0 && (
           <TestimonialsSection reviews={dynamicReviews} base={base} />
         )}
 
-        <NewsletterCTA />
+        {/* 7. Private Access Newsletter */}
+        <NewsletterCTA store={store} />
       </div>
     </div>
   );
 }
 
-/* ─── Scroll reveal hook ─── */
+/* ─── Scroll Reveal Hook ─── */
 function useScrollReveal<T extends HTMLElement>() {
   const ref = useRef<T>(null);
   const [visible, setVisible] = useState(false);
@@ -119,7 +129,7 @@ function useScrollReveal<T extends HTMLElement>() {
           observer.disconnect();
         }
       },
-      { threshold: 0.1, rootMargin: "0px 0px -50px 0px" }
+      { threshold: 0.08, rootMargin: "0px 0px -40px 0px" }
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -128,173 +138,235 @@ function useScrollReveal<T extends HTMLElement>() {
   return { ref, visible };
 }
 
-/* ─── Section Label ─── */
-function SectionLabel({ children }: { children: React.ReactNode }) {
+/* ─── Section Eyebrow ─── */
+function SectionLabel({
+  children,
+  centered = false,
+}: {
+  children: React.ReactNode;
+  centered?: boolean;
+}) {
   return (
-    <p className="flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.3em] text-[#B8935A]">
-      <span className="h-px w-8 bg-[#B8935A]/60" />
-      {children}
+    <p
+      className={`flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.32em] text-[#9E7B44] ${
+        centered ? "justify-center" : ""
+      }`}
+    >
+      <span className="h-px w-8 bg-[#B8935A]/70" />
+      <span>{children}</span>
+      {centered && <span className="h-px w-8 bg-[#B8935A]/70" />}
     </p>
   );
 }
 
 /* ═══════════════════════════════════════════════════════════
-   HERO SECTION
+   1. EDITORIAL HERO SECTION (UPDATED ARCHITECTURE)
    ═══════════════════════════════════════════════════════════ */
-function HeroSection({
+function EditorialHeroSection({
   base,
-  heroProduct,
   products,
   store,
+  banners,
 }: {
   base: string;
-  heroProduct: any;
   products: any[];
   store: any;
+  banners?: any[];
 }) {
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const heroImages = products.slice(0, 3).filter((p) => p.image);
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  const heroSlides = useMemo(() => {
+    const productSlides = products.filter((p) => p?.image).slice(0, 4);
+    if (productSlides.length > 0) return productSlides;
+    if (Array.isArray(banners) && banners.length > 0) {
+      return banners.map((b, idx) => ({
+        id: b.id || `banner-${idx}`,
+        name: b.title || store?.name || "Signature Edit",
+        image: b.image || b.imageUrl,
+        price: b.price,
+        category: b.subtitle || "Atelier Release",
+      }));
+    }
+    return [];
+  }, [products, banners, store?.name]);
 
   useEffect(() => {
-    if (heroImages.length <= 1) return;
-    const timer = setInterval(
-      () => setCurrentIndex((i) => (i + 1) % heroImages.length),
-      5200
-    );
+    if (heroSlides.length <= 1) return;
+    const timer = setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % heroSlides.length);
+    }, 4800);
     return () => clearInterval(timer);
-  }, [heroImages.length]);
+  }, [heroSlides.length]);
 
-  const activeProduct = heroImages[currentIndex] || heroProduct;
+  const currentItem = heroSlides[activeIndex] || products[0];
 
   return (
-    <section className="relative">
-      <div className="mx-auto grid max-w-[1600px] gap-0 lg:grid-cols-[1.05fr_1fr]">
-        {/* LEFT: Editorial copy */}
-        <div className="flex flex-col justify-center px-5 py-16 sm:px-8 lg:px-16 lg:py-28 xl:px-20">
-          <div className="inline-flex items-center gap-2 self-start rounded-full border border-[#B8935A]/30 bg-white/60 px-3.5 py-1.5 text-[10px] uppercase tracking-[0.28em] text-[#B8935A] backdrop-blur-md">
-            <Sparkles className="h-3 w-3" />
-            {store?.season || "New Collection"}
-          </div>
+    <section className="relative pt-6 pb-16 sm:pt-10 lg:pb-24">
+      <div className="mx-auto max-w-[1600px] px-5 lg:px-10">
+        <div className="grid items-center gap-10 rounded-[32px] border border-[#E2D6C1] bg-gradient-to-br from-[#FCF9F3] via-[#F6EFE2] to-[#EDE2CF] p-6 shadow-[0_24px_70px_-30px_rgba(20,17,13,0.18)] sm:p-10 lg:grid-cols-[1.1fr_0.95fr] lg:p-14">
+          {/* Left Editorial Column */}
+          <div className="flex flex-col justify-between">
+            <div>
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#B8935A]/35 bg-white/80 px-4 py-1.5 text-[10px] font-bold uppercase tracking-[0.28em] text-[#8E6C38] shadow-sm backdrop-blur-md">
+                <Crown className="h-3.5 w-3.5 text-[#B8935A]" />
+                {store?.season || "Atelier Edition • 2026"}
+              </div>
 
-          <h1
-            className="mt-7 text-[clamp(2.4rem,5.5vw,4.75rem)] leading-[0.96] tracking-[-0.03em] text-[#14110D]"
-            style={{ fontFamily: "var(--store-display, inherit)" }}
-          >
-            {store?.name ? (
-              <>
-                Welcome to <br />
-                <span className="italic text-[#B8935A]">{store.name}</span>
-              </>
-            ) : (
-              <>
-                The Art of <br />
-                <span className="italic text-[#B8935A]">Quiet Luxury</span>
-              </>
-            )}
-          </h1>
-
-          <p className="mt-6 max-w-md text-[14.5px] leading-relaxed text-[#6A6156]">
-            {store?.tagline ||
-              store?.about ||
-              "Hand-finished silhouettes, natural fibers, and considered detailing — crafted in limited runs at our atelier."}
-          </p>
-
-          <div className="mt-9 flex flex-wrap items-center gap-4">
-            <Link
-              href={`${base}?page=products`}
-              className="group inline-flex items-center gap-2.5 rounded-full bg-[#14110D] px-7 py-3.5 text-[11px] font-bold uppercase tracking-[0.22em] text-[#F7F1E6] shadow-md transition-all duration-300 hover:bg-[#B8935A] hover:shadow-lg active:scale-[0.98]"
-              style={{ transitionTimingFunction: LUXE_EASE }}
-            >
-              Shop Collection
-              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-            </Link>
-
-            {store?.about && (
-              <Link
-                href={`${base}?page=about`}
-                className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#14110D] underline decoration-[#B8935A]/40 underline-offset-8 transition hover:decoration-[#B8935A]"
+              <h1
+                className="mt-7 text-[clamp(2.5rem,5.2vw,4.6rem)] font-normal leading-[0.95] tracking-[-0.03em] text-[#14110D]"
+                style={{ fontFamily: "var(--store-display, inherit)" }}
               >
-                Our Story
-              </Link>
-            )}
-          </div>
+                {store?.name ? (
+                  <>
+                    Elevated Silhouettes <br />
+                    by <span className="italic text-[#B8935A]">{store.name}</span>
+                  </>
+                ) : (
+                  <>
+                    Modern Craft &amp; <br />
+                    <span className="italic text-[#B8935A]">Timeless Form</span>
+                  </>
+                )}
+              </h1>
 
-          <div className="mt-12 flex flex-wrap items-center gap-5 border-t border-[#14110D]/10 pt-5 text-[10px] uppercase tracking-[0.18em] text-[#8A7F72]">
-            <span className="flex items-center gap-1.5">
-              <Truck className="h-3.5 w-3.5 text-[#B8935A]" strokeWidth={1.6} />
-              Express Shipping
-            </span>
-            <span className="flex items-center gap-1.5">
-              <RefreshCw className="h-3.5 w-3.5 text-[#B8935A]" strokeWidth={1.6} />
-              14-day returns
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Shield className="h-3.5 w-3.5 text-[#B8935A]" strokeWidth={1.6} />
-              Secure checkout
-            </span>
-          </div>
-        </div>
+              <p className="mt-6 max-w-lg text-[15px] leading-relaxed text-[#5E554B]">
+                {store?.tagline ||
+                  store?.about ||
+                  "Architectural tailoring, breathable natural textiles, and small-batch finishes designed to move effortlessly from day to evening."}
+              </p>
 
-        {/* RIGHT: Image carousel */}
-        <div className="relative min-h-[420px] overflow-hidden sm:min-h-[520px] lg:min-h-[700px]">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-6 z-10 rounded-[32px] border border-[#B8935A]/25 lg:inset-10"
-          />
-
-          {heroImages.length > 0 ? (
-            <>
-              {heroImages.map((p: any, i: number) => (
-                <img
-                  key={p.id || i}
-                  src={p.image}
-                  alt={p.name || "Featured"}
-                  className={`absolute inset-0 h-full w-full object-cover transition-all duration-[1400ms] ${
-                    i === currentIndex
-                      ? "scale-100 opacity-100"
-                      : "scale-105 opacity-0"
-                  }`}
+              {/* CTA Row */}
+              <div className="mt-9 flex flex-wrap items-center gap-4">
+                <Link
+                  href={`${base}?page=products`}
+                  className="group inline-flex items-center gap-3 rounded-full bg-[#14110D] px-8 py-4 text-[11px] font-bold uppercase tracking-[0.22em] text-[#F7F1E6] shadow-lg transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#B8935A] hover:text-[#14110D]"
                   style={{ transitionTimingFunction: LUXE_EASE }}
-                />
-              ))}
+                >
+                  Explore Collection
+                  <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                </Link>
 
-              <div
-                aria-hidden
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#14110D]/40 via-transparent to-transparent"
-              />
+                <Link
+                  href={`${base}?page=products&sort=newest`}
+                  className="inline-flex items-center gap-2.5 rounded-full border border-[#14110D]/20 bg-white/70 px-6 py-4 text-[11px] font-bold uppercase tracking-[0.2em] text-[#14110D] backdrop-blur-md transition hover:border-[#B8935A] hover:bg-white"
+                >
+                  <Play className="h-3 w-3 fill-current text-[#B8935A]" />
+                  New Lookbook
+                </Link>
+              </div>
+            </div>
 
-              {heroImages.length > 1 && (
-                <div className="absolute bottom-8 left-1/2 z-20 flex -translate-x-1/2 gap-2">
-                  {heroImages.map((_: any, i: number) => (
+            {/* Bottom Metrics + Trust Strip */}
+            <div className="mt-12 grid grid-cols-3 gap-4 border-t border-[#14110D]/10 pt-6">
+              <div>
+                <p
+                  className="text-2xl font-semibold text-[#14110D] sm:text-3xl"
+                  style={{ fontFamily: "var(--store-display, inherit)" }}
+                >
+                  {products.length > 0 ? `${products.length}+` : "Limited"}
+                </p>
+                <p className="mt-1 text-[10px] uppercase tracking-[0.2em] text-[#7D7265]">
+                  Curated Pieces
+                </p>
+              </div>
+              <div>
+                <p
+                  className="text-2xl font-semibold text-[#14110D] sm:text-3xl"
+                  style={{ fontFamily: "var(--store-display, inherit)" }}
+                >
+                  100%
+                </p>
+                <p className="mt-1 text-[10px] uppercase tracking-[0.2em] text-[#7D7265]">
+                  Authentic Craft
+                </p>
+              </div>
+              <div>
+                <p
+                  className="text-2xl font-semibold text-[#14110D] sm:text-3xl"
+                  style={{ fontFamily: "var(--store-display, inherit)" }}
+                >
+                  48h
+                </p>
+                <p className="mt-1 text-[10px] uppercase tracking-[0.2em] text-[#7D7265]">
+                  Express Dispatch
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Framed Showcase Card */}
+          <div className="relative">
+            <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[26px] border border-[#D8C9B0] bg-[#E5DAC7] shadow-[0_28px_60px_-24px_rgba(20,17,13,0.35)]">
+              {heroSlides.length > 0 ? (
+                <>
+                  {heroSlides.map((item: any, idx: number) => (
+                    <img
+                      key={item.id || idx}
+                      src={item.image}
+                      alt={item.name || "Featured Look"}
+                      className={`absolute inset-0 h-full w-full object-cover transition-all duration-[1200ms] ${
+                        idx === activeIndex
+                          ? "scale-100 opacity-100"
+                          : "scale-105 opacity-0"
+                      }`}
+                      style={{ transitionTimingFunction: LUXE_EASE }}
+                    />
+                  ))}
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#14110D]/70 via-transparent to-[#14110D]/10" />
+                </>
+              ) : (
+                <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#E9DEC9] to-[#C8B28E]">
+                  <Sparkles className="h-10 w-10 text-[#14110D]/40" />
+                </div>
+              )}
+
+              {/* Top Slide Counter Pill */}
+              {heroSlides.length > 1 && (
+                <div className="absolute top-5 right-5 z-20 flex items-center gap-1.5 rounded-full border border-white/25 bg-black/40 px-3.5 py-1.5 backdrop-blur-md">
+                  {heroSlides.map((_: any, idx: number) => (
                     <button
-                      key={i}
-                      onClick={() => setCurrentIndex(i)}
-                      aria-label={`View ${i + 1}`}
-                      className={`h-1 rounded-full transition-all duration-500 ${
-                        i === currentIndex
-                          ? "w-8 bg-white"
-                          : "w-2 bg-white/50 hover:bg-white/80"
+                      key={idx}
+                      type="button"
+                      onClick={() => setActiveIndex(idx)}
+                      aria-label={`Slide ${idx + 1}`}
+                      className={`h-1.5 rounded-full transition-all duration-300 ${
+                        idx === activeIndex
+                          ? "w-6 bg-[#E5C68D]"
+                          : "w-1.5 bg-white/50 hover:bg-white"
                       }`}
                     />
                   ))}
                 </div>
               )}
-            </>
-          ) : (
-            <div className="absolute inset-0 bg-gradient-to-br from-[#EDE4D3] to-[#C9B79A]" />
-          )}
 
-          {activeProduct?.name && (
-            <Link
-              href={`${base}?page=product&product=${activeProduct.id}`}
-              className="absolute bottom-8 right-8 z-20 hidden items-center gap-2.5 rounded-full border border-white/30 bg-black/35 px-4 py-2.5 text-white backdrop-blur-md transition hover:bg-black/55 lg:flex"
-            >
-              <span className="text-[10px] font-bold uppercase tracking-[0.18em]">
-                {activeProduct.name}
-              </span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </Link>
-          )}
+              {/* Floating Glass Product Spotlight Card */}
+              {currentItem && (
+                <div className="absolute inset-x-4 bottom-4 z-20 flex items-center justify-between gap-4 rounded-2xl border border-white/25 bg-[#14110D]/70 p-4 text-white backdrop-blur-xl sm:inset-x-6 sm:bottom-6">
+                  <div className="min-w-0">
+                    <p className="text-[9.5px] font-semibold uppercase tracking-[0.24em] text-[#E5C68D]">
+                      {currentItem.category || "Featured Piece"}
+                    </p>
+                    <p
+                      className="mt-0.5 truncate text-base font-medium sm:text-lg"
+                      style={{ fontFamily: "var(--store-display, inherit)" }}
+                    >
+                      {currentItem.name}
+                    </p>
+                  </div>
+
+                  {currentItem.id && (
+                    <Link
+                      href={`${base}?page=product&product=${currentItem.id}`}
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#E5C68D] px-4 py-2.5 text-[10px] font-bold uppercase tracking-[0.18em] text-[#14110D] transition hover:bg-white"
+                    >
+                      View
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </Link>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -302,9 +374,40 @@ function HeroSection({
 }
 
 /* ═══════════════════════════════════════════════════════════
-   CATEGORY TILES
+   2. ATELIER VALUE STRIP
    ═══════════════════════════════════════════════════════════ */
-function CategoryTiles({
+function AtelierMarqueeStrip({ store }: { store: any }) {
+  const perks = [
+    { icon: Truck, label: "Complimentary Express Delivery" },
+    { icon: Shield, label: "100% Secure Encrypted Checkout" },
+    { icon: RefreshCw, label: "Effortless 14-Day Returns" },
+    { icon: Sparkles, label: store?.name ? `${store.name} Exclusive` : "Small-Batch Atelier Craft" },
+  ];
+
+  return (
+    <div className="border-y border-[#DFD2BC] bg-[#14110D] py-4 text-[#F7F1E6]">
+      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-4 px-5 lg:px-10">
+        {perks.map((perk, idx) => {
+          const Icon = perk.icon;
+          return (
+            <div
+              key={idx}
+              className="flex items-center gap-2.5 text-[10px] font-semibold uppercase tracking-[0.22em] text-[#E8DEC8]"
+            >
+              <Icon className="h-3.5 w-3.5 text-[#D8B476]" strokeWidth={1.75} />
+              <span>{perk.label}</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════
+   3. BENTO CATEGORY SHOWCASE
+   ═══════════════════════════════════════════════════════════ */
+function BentoCategorySection({
   base,
   categories,
   products,
@@ -314,36 +417,38 @@ function CategoryTiles({
   products: any[];
 }) {
   const { ref, visible } = useScrollReveal<HTMLDivElement>();
+  const topCategories = categories.slice(0, 4);
 
   return (
     <section className="py-20 sm:py-24">
       <div className="mx-auto max-w-[1600px] px-5 lg:px-10">
-        <div className="mb-12 flex items-end justify-between gap-4">
+        <div className="mb-12 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <SectionLabel>Shop by Category</SectionLabel>
+            <SectionLabel>Curated Departments</SectionLabel>
             <h2
-              className="mt-3 text-[clamp(1.65rem,3.2vw,2.5rem)] leading-tight tracking-[-0.025em] text-[#14110D]"
+              className="mt-3 text-[clamp(1.75rem,3.4vw,2.75rem)] leading-tight tracking-[-0.025em] text-[#14110D]"
               style={{ fontFamily: "var(--store-display, inherit)" }}
             >
-              Curated <span className="italic text-[#B8935A]">Edits</span>
+              Shop by <span className="italic text-[#B8935A]">Category</span>
             </h2>
           </div>
           <Link
             href={`${base}?page=products`}
-            className="hidden text-[10px] font-bold uppercase tracking-[0.2em] text-[#14110D] underline decoration-[#B8935A]/40 underline-offset-8 transition hover:decoration-[#B8935A] md:inline"
+            className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[#14110D] underline decoration-[#B8935A] underline-offset-8 transition hover:text-[#B8935A]"
           >
-            View all
+            Browse Full Catalog
+            <ArrowUpRight className="h-3.5 w-3.5" />
           </Link>
         </div>
 
         <div
           ref={ref}
-          className={`grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 transition-all duration-700 ${
-            visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"
+          className={`grid gap-4 sm:grid-cols-2 lg:grid-cols-4 transition-all duration-700 ${
+            visible ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
           }`}
           style={{ transitionTimingFunction: LUXE_EASE }}
         >
-          {categories.slice(0, 4).map((cat: any, i: number) => {
+          {topCategories.map((cat: any, i: number) => {
             const catImage =
               cat.image ||
               products.find(
@@ -356,35 +461,48 @@ function CategoryTiles({
                 p.category === cat.name || p.categorySlug === cat.slug
             ).length;
 
+            const isFeaturedTile = i === 0 && topCategories.length >= 3;
+
             return (
               <Link
                 key={cat.id || cat.slug || i}
                 href={`${base}?page=collection&category=${cat.slug}`}
-                className="group relative block aspect-[4/5] overflow-hidden rounded-[20px] border border-[#E2D8C5] bg-[#E8DFD0] shadow-[0_1px_2px_rgba(20,17,13,0.04)] transition-all duration-500 hover:-translate-y-1 hover:shadow-[0_24px_48px_-20px_rgba(20,17,13,0.25)]"
+                className={`group relative overflow-hidden rounded-[24px] border border-[#DFD2BC] bg-[#E6DBC8] shadow-sm transition-all duration-500 hover:-translate-y-1 hover:shadow-[0_24px_50px_-20px_rgba(20,17,13,0.28)] ${
+                  isFeaturedTile
+                    ? "aspect-[4/5] sm:col-span-2 lg:col-span-2 lg:aspect-[16/10]"
+                    : "aspect-[4/5]"
+                }`}
                 style={{ transitionTimingFunction: LUXE_EASE }}
               >
                 {catImage && (
                   <img
                     src={catImage}
                     alt={cat.name}
-                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-[1.2s] group-hover:scale-[1.07]"
+                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-[1100ms] group-hover:scale-105"
                     style={{ transitionTimingFunction: LUXE_EASE }}
                   />
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#14110D]/85 via-[#14110D]/20 to-transparent transition-opacity duration-500 group-hover:from-[#14110D]/95" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#14110D]/90 via-[#14110D]/25 to-transparent" />
 
-                <div className="absolute inset-x-0 bottom-0 p-5">
-                  <p className="text-[9.5px] uppercase tracking-[0.24em] text-white/60">
-                    0{i + 1} — {count} {count === 1 ? "piece" : "pieces"}
-                  </p>
-                  <p
-                    className="mt-1.5 text-lg font-semibold text-white sm:text-xl"
-                    style={{ fontFamily: "var(--store-display, inherit)" }}
-                  >
-                    {cat.name}
-                  </p>
-                  <span className="mt-2 inline-flex translate-y-1.5 items-center gap-1 text-[10px] font-bold uppercase tracking-[0.18em] text-white opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
-                    Explore <ArrowUpRight className="h-3 w-3" />
+                <div className="absolute top-4 left-4 rounded-full border border-white/25 bg-black/35 px-3 py-1 text-[9.5px] font-bold uppercase tracking-[0.2em] text-white/90 backdrop-blur-md">
+                  0{i + 1} • {count} {count === 1 ? "Item" : "Items"}
+                </div>
+
+                <div className="absolute inset-x-0 bottom-0 flex items-end justify-between p-6">
+                  <div>
+                    <h3
+                      className="text-xl font-semibold text-white sm:text-2xl"
+                      style={{ fontFamily: "var(--store-display, inherit)" }}
+                    >
+                      {cat.name}
+                    </h3>
+                    <p className="mt-1 text-[10.5px] uppercase tracking-[0.2em] text-[#E5C68D]">
+                      Discover Edit
+                    </p>
+                  </div>
+
+                  <span className="grid h-10 w-10 place-items-center rounded-full bg-white/15 text-white backdrop-blur-md transition-all duration-300 group-hover:bg-[#E5C68D] group-hover:text-[#14110D]">
+                    <ArrowUpRight className="h-4 w-4" />
                   </span>
                 </div>
               </Link>
@@ -397,46 +515,82 @@ function CategoryTiles({
 }
 
 /* ═══════════════════════════════════════════════════════════
-   FEATURED PRODUCTS
+   4. CURATED COLLECTION WITH CATEGORY FILTER TABS
    ═══════════════════════════════════════════════════════════ */
-function FeaturedProducts({
+function CuratedCollectionSection({
   base,
   products,
+  categories,
   stockMap = {},
 }: {
   base: string;
   products: any[];
+  categories: any[];
   stockMap?: Record<string, number>;
 }) {
+  const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
   const { ref, visible } = useScrollReveal<HTMLDivElement>();
+
+  const filterTabs = useMemo(() => {
+    const names = categories
+      .map((c: any) => c?.name)
+      .filter((n: any): n is string => typeof n === "string" && n.trim() !== "");
+    return ["ALL", ...Array.from(new Set(names)).slice(0, 5)];
+  }, [categories]);
+
+  const filteredProducts = useMemo(() => {
+    if (selectedCategory === "ALL") {
+      return products.slice(0, 8);
+    }
+    return products
+      .filter((p: any) => p.category === selectedCategory)
+      .slice(0, 8);
+  }, [products, selectedCategory]);
 
   return (
     <section className="py-20 sm:py-24">
       <div className="mx-auto max-w-[1600px] px-5 lg:px-10">
-        <div className="mb-12 text-center">
-          <SectionLabel>
-            <span className="mx-auto flex items-center gap-3">
-              <span className="h-px w-8 bg-[#B8935A]/60" />
-              New Arrivals
-              <span className="h-px w-8 bg-[#B8935A]/60" />
-            </span>
-          </SectionLabel>
+        <div className="mb-10 flex flex-col items-center text-center">
+          <SectionLabel centered>New Season Arrivals</SectionLabel>
           <h2
-            className="mt-3 text-[clamp(1.65rem,3.2vw,2.5rem)] leading-tight tracking-[-0.025em] text-[#14110D]"
+            className="mt-3 text-[clamp(1.75rem,3.4vw,2.75rem)] leading-tight tracking-[-0.025em] text-[#14110D]"
             style={{ fontFamily: "var(--store-display, inherit)" }}
           >
-            The <span className="italic text-[#B8935A]">Latest</span> Pieces
+            Signature <span className="italic text-[#B8935A]">Pieces</span>
           </h2>
+
+          {/* Interactive Filter Pills */}
+          {filterTabs.length > 1 && (
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-2">
+              {filterTabs.map((tab) => {
+                const active = selectedCategory === tab;
+                return (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => setSelectedCategory(tab)}
+                    className={`rounded-full px-5 py-2 text-[10.5px] font-bold uppercase tracking-[0.2em] transition-all duration-300 ${
+                      active
+                        ? "bg-[#14110D] text-[#F7F1E6] shadow-md"
+                        : "border border-[#DFD2BC] bg-white/70 text-[#5C5349] hover:border-[#B8935A] hover:text-[#14110D]"
+                    }`}
+                  >
+                    {tab === "ALL" ? "All Pieces" : tab}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         <div
           ref={ref}
-          className={`grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3 lg:grid-cols-4 transition-all duration-700 ${
-            visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"
+          className={`grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4 transition-all duration-700 ${
+            visible ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
           }`}
           style={{ transitionTimingFunction: LUXE_EASE }}
         >
-          {products.map((product: any) => (
+          {filteredProducts.map((product: any) => (
             <LuxeProductCard
               key={product.id}
               product={product}
@@ -449,11 +603,10 @@ function FeaturedProducts({
         <div className="mt-14 text-center">
           <Link
             href={`${base}?page=products`}
-            className="group inline-flex items-center gap-2.5 rounded-full border border-[#14110D] px-7 py-3.5 text-[11px] font-bold uppercase tracking-[0.22em] text-[#14110D] transition-all duration-300 hover:bg-[#14110D] hover:text-[#F7F1E6] active:scale-[0.98]"
-            style={{ transitionTimingFunction: LUXE_EASE }}
+            className="group inline-flex items-center gap-3 rounded-full border border-[#14110D] bg-transparent px-8 py-4 text-[11px] font-bold uppercase tracking-[0.22em] text-[#14110D] transition-all duration-300 hover:bg-[#14110D] hover:text-[#F7F1E6]"
           >
-            View all products
-            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+            View All Products ({products.length})
+            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
           </Link>
         </div>
       </div>
@@ -462,7 +615,89 @@ function FeaturedProducts({
 }
 
 /* ═══════════════════════════════════════════════════════════
-   TESTIMONIALS
+   5. ATELIER CRAFT SPOTLIGHT
+   ═══════════════════════════════════════════════════════════ */
+function AtelierCraftSpotlight({
+  base,
+  store,
+  products,
+}: {
+  base: string;
+  store: any;
+  products: any[];
+}) {
+  const spotlightImg = products[1]?.image || products[0]?.image;
+
+  return (
+    <section className="py-12 sm:py-16">
+      <div className="mx-auto max-w-[1600px] px-5 lg:px-10">
+        <div className="grid overflow-hidden rounded-[30px] border border-[#2C251D] bg-[#14110D] text-[#F7F1E6] lg:grid-cols-2">
+          <div className="flex flex-col justify-center p-8 sm:p-12 lg:p-16">
+            <SectionLabel>The Atelier Standard</SectionLabel>
+            <h2
+              className="mt-4 text-[clamp(1.75rem,3.4vw,2.85rem)] leading-[1.05] tracking-[-0.02em]"
+              style={{ fontFamily: "var(--store-display, inherit)" }}
+            >
+              Designed for longevity, <br />
+              <span className="italic text-[#D8B476]">finished by hand.</span>
+            </h2>
+            <p className="mt-5 max-w-md text-[14.5px] leading-relaxed text-[#C7BFA9]">
+              {store?.about ||
+                "Every garment is cut in measured runs using thoughtfully sourced textiles, reinforced seams, and timeless proportions."}
+            </p>
+
+            <div className="mt-8 grid gap-3 sm:grid-cols-2">
+              {[
+                "Small-Batch Quality Control",
+                "Breathable Natural Weaves",
+                "Tailored Modern Drape",
+                "Priority Doorstep Delivery",
+              ].map((point) => (
+                <div
+                  key={point}
+                  className="flex items-center gap-2.5 text-xs text-[#EAE2D0]"
+                >
+                  <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#B8935A]/25 text-[#D8B476]">
+                    <Check className="h-3 w-3" />
+                  </span>
+                  <span>{point}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-9">
+              <Link
+                href={`${base}?page=products`}
+                className="inline-flex items-center gap-2.5 rounded-full bg-[#D8B476] px-7 py-3.5 text-[11px] font-bold uppercase tracking-[0.22em] text-[#14110D] transition hover:bg-white"
+              >
+                Shop the Edit
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
+
+          <div className="relative min-h-[340px] bg-[#211C16] lg:min-h-[480px]">
+            {spotlightImg ? (
+              <img
+                src={spotlightImg}
+                alt="Atelier Craft"
+                className="h-full w-full object-cover opacity-90"
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#2A231B] to-[#14110D]">
+                <Sparkles className="h-12 w-12 text-[#D8B476]/40" />
+              </div>
+            )}
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#14110D] via-transparent to-transparent lg:block hidden" />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════
+   6. TESTIMONIALS
    ═══════════════════════════════════════════════════════════ */
 function TestimonialsSection({
   reviews,
@@ -474,80 +709,76 @@ function TestimonialsSection({
   const { ref, visible } = useScrollReveal<HTMLDivElement>();
 
   return (
-    <section className="relative border-y border-[#E2D8C5]/70 bg-[#FAF5EB]/60 py-20 backdrop-blur-sm sm:py-24">
+    <section className="py-20 sm:py-24">
       <div className="mx-auto max-w-[1600px] px-5 lg:px-10">
         <div className="mb-12 text-center">
-          <SectionLabel>
-            <span className="mx-auto flex items-center gap-3">
-              <span className="h-px w-8 bg-[#B8935A]/60" />
-              Client Words
-              <span className="h-px w-8 bg-[#B8935A]/60" />
-            </span>
-          </SectionLabel>
+          <SectionLabel centered>Verified Client Notes</SectionLabel>
           <h2
-            className="mt-3 text-[clamp(1.65rem,3.2vw,2.5rem)] leading-tight tracking-[-0.025em] text-[#14110D]"
+            className="mt-3 text-[clamp(1.75rem,3.2vw,2.5rem)] leading-tight tracking-[-0.025em] text-[#14110D]"
             style={{ fontFamily: "var(--store-display, inherit)" }}
           >
-            Loved by <span className="italic text-[#B8935A]">many</span>
+            Worn &amp; <span className="italic text-[#B8935A]">Loved</span>
           </h2>
         </div>
 
         <div
           ref={ref}
-          className={`grid gap-4 sm:gap-5 md:grid-cols-3 transition-all duration-700 ${
-            visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"
+          className={`grid gap-5 md:grid-cols-3 transition-all duration-700 ${
+            visible ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
           }`}
           style={{ transitionTimingFunction: LUXE_EASE }}
         >
           {reviews.map((r, i) => {
             const rating = Number(r.rating) || 5;
             const author = r.author || "Verified Buyer";
-            const comment = r.comment || r.body || r.review || "Beautiful product!";
+            const comment = r.comment || r.body || r.review || "Exceptional finish and fit.";
             const title = r.title || "";
 
             return (
               <figure
                 key={i}
-                className="group relative overflow-hidden rounded-[20px] border border-[#E2D8C5] bg-white p-6 transition-all duration-500 hover:-translate-y-1.5 hover:border-[#B8935A]/40 hover:shadow-[0_24px_48px_-20px_rgba(20,17,13,0.18)] sm:p-7"
-                style={{ transitionTimingFunction: LUXE_EASE }}
+                className="flex flex-col justify-between rounded-[24px] border border-[#DFD2BC] bg-white/85 p-7 shadow-sm backdrop-blur-md transition-all duration-500 hover:-translate-y-1 hover:border-[#B8935A]/50 hover:shadow-xl"
               >
-                <Quote
-                  className="h-6 w-6 text-[#B8935A]/45"
-                  strokeWidth={1.25}
-                />
-                <div className="mt-3 flex gap-0.5 text-[#B8935A]">
-                  {[1, 2, 3, 4, 5].map((s) => (
-                    <Star
-                      key={s}
-                      className={`h-3.5 w-3.5 ${
-                        s <= rating ? "fill-current" : "fill-neutral-200 text-neutral-200"
-                      }`}
-                    />
-                  ))}
+                <div>
+                  <div className="flex items-center justify-between">
+                    <Quote className="h-6 w-6 text-[#B8935A]/50" strokeWidth={1.3} />
+                    <div className="flex gap-0.5 text-[#B8935A]">
+                      {[1, 2, 3, 4, 5].map((s) => (
+                        <Star
+                          key={s}
+                          className={`h-3.5 w-3.5 ${
+                            s <= rating
+                              ? "fill-current"
+                              : "fill-neutral-200 text-neutral-200"
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  {title && (
+                    <p className="mt-4 text-sm font-bold text-[#14110D]">{title}</p>
+                  )}
+
+                  <blockquote className="mt-2.5 text-[13.5px] leading-relaxed text-[#3E372F] line-clamp-4">
+                    &ldquo;{comment}&rdquo;
+                  </blockquote>
                 </div>
 
-                {title && (
-                  <p className="mt-3 text-sm font-bold text-[#14110D]">{title}</p>
-                )}
-
-                <blockquote className="mt-2 text-[13.5px] leading-relaxed text-[#3A342C] line-clamp-4">
-                  "{comment}"
-                </blockquote>
-
-                <figcaption className="mt-5 flex items-center justify-between border-t border-[#E2D8C5] pt-4">
+                <figcaption className="mt-6 flex items-center justify-between border-t border-[#EAE0CE] pt-4">
                   <div>
                     <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#14110D]">
                       {author}
                     </p>
-                    <p className="mt-0.5 max-w-[150px] truncate text-[9px] uppercase tracking-[0.2em] text-[#8A7F72]">
+                    <p className="mt-0.5 max-w-[170px] truncate text-[9.5px] uppercase tracking-[0.2em] text-[#8A7F72]">
                       {r.productName}
                     </p>
                   </div>
                   <Link
                     href={`${base}?page=product&product=${r.productId}`}
-                    className="grid h-8 w-8 place-items-center rounded-full bg-[#FAF5EB] text-[#14110D] transition hover:bg-[#14110D] hover:text-white"
+                    className="grid h-9 w-9 place-items-center rounded-full bg-[#F5EFE4] text-[#14110D] transition hover:bg-[#14110D] hover:text-white"
                   >
-                    <ArrowRight className="h-3.5 w-3.5" />
+                    <ArrowUpRight className="h-4 w-4" />
                   </Link>
                 </figcaption>
               </figure>
@@ -560,12 +791,11 @@ function TestimonialsSection({
 }
 
 /* ═══════════════════════════════════════════════════════════
-   NEWSLETTER CTA
+   7. PRIVATE ACCESS NEWSLETTER
    ═══════════════════════════════════════════════════════════ */
-function NewsletterCTA() {
+function NewsletterCTA({ store }: { store: any }) {
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
-  const { ref, visible } = useScrollReveal<HTMLDivElement>();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -578,70 +808,56 @@ function NewsletterCTA() {
   };
 
   return (
-    <section className="relative overflow-hidden bg-[#14110D] py-20 text-center text-white sm:py-24">
+    <section className="relative overflow-hidden border-t border-[#2A231B] bg-[#14110D] py-20 text-center text-white sm:py-24">
       <div
         aria-hidden
-        className="pointer-events-none absolute -top-40 left-1/2 h-[420px] w-[600px] -translate-x-1/2 rounded-full bg-[#B8935A]/20 blur-[120px]"
+        className="pointer-events-none absolute -top-36 left-1/2 h-[380px] w-[580px] -translate-x-1/2 rounded-full bg-[#B8935A]/20 blur-[120px]"
       />
 
-      <div
-        ref={ref}
-        className={`relative mx-auto max-w-xl px-5 transition-all duration-700 ${
-          visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"
-        }`}
-        style={{ transitionTimingFunction: LUXE_EASE }}
-      >
-        <SectionLabel>
-          <span className="mx-auto flex items-center justify-center gap-3">
-            <span className="h-px w-8 bg-[#B8935A]/60" />
-            Join the atelier
-            <span className="h-px w-8 bg-[#B8935A]/60" />
-          </span>
-        </SectionLabel>
+      <div className="relative mx-auto max-w-xl px-5">
+        <SectionLabel centered>Private List</SectionLabel>
 
         <h2
-          className="mt-4 text-[clamp(1.65rem,3.8vw,2.75rem)] leading-tight tracking-[-0.025em]"
+          className="mt-4 text-[clamp(1.75rem,3.8vw,2.75rem)] leading-tight tracking-[-0.025em]"
           style={{ fontFamily: "var(--store-display, inherit)" }}
         >
-          Get first access to
-          <br />
-          <span className="italic text-[#B8935A]">new collections</span>
+          First access to {store?.name || "our"} <br />
+          <span className="italic text-[#D8B476]">limited drops</span>
         </h2>
 
         {submitted ? (
-          <div className="mx-auto mt-8 flex max-w-sm items-center justify-center gap-2.5 rounded-full border border-[#B8935A]/35 bg-[#B8935A]/10 px-5 py-3.5">
-            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#B8935A] text-[11px] text-[#14110D]">
+          <div className="mx-auto mt-8 flex max-w-sm items-center justify-center gap-2.5 rounded-full border border-[#B8935A]/40 bg-[#B8935A]/15 px-5 py-3.5">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#D8B476] text-[11px] font-bold text-[#14110D]">
               ✓
             </span>
             <p className="text-sm font-semibold text-white">
-              Thanks! You're on the list.
+              You&apos;re on the private list.
             </p>
           </div>
         ) : (
           <form
             onSubmit={handleSubmit}
-            className="mx-auto mt-8 flex max-w-sm items-center gap-2"
+            className="mx-auto mt-8 flex max-w-md items-center gap-2 rounded-full border border-white/20 bg-white/5 p-1.5 backdrop-blur-md"
           >
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="Your email"
-              className="w-full rounded-full border border-white/20 bg-transparent px-4 py-3 text-sm text-white placeholder:text-white/40 focus:border-[#B8935A] focus:outline-none"
+              placeholder="Enter your email address"
+              className="w-full bg-transparent px-4 py-2.5 text-sm text-white placeholder:text-white/45 focus:outline-none"
             />
             <button
               type="submit"
-              className="shrink-0 rounded-full bg-[#B8935A] px-5 py-3 text-[10px] font-bold uppercase tracking-[0.2em] text-[#14110D] transition-all duration-300 hover:bg-white active:scale-[0.98]"
-              style={{ transitionTimingFunction: LUXE_EASE }}
+              className="shrink-0 rounded-full bg-[#D8B476] px-6 py-2.5 text-[10.5px] font-bold uppercase tracking-[0.2em] text-[#14110D] transition hover:bg-white"
             >
               Join
             </button>
           </form>
         )}
 
-        <p className="mt-3.5 text-[10px] uppercase tracking-[0.2em] text-white/35">
-          No spam — unsubscribe anytime
+        <p className="mt-4 text-[10px] uppercase tracking-[0.22em] text-white/40">
+          Private previews &amp; seasonal invitations only
         </p>
       </div>
     </section>
