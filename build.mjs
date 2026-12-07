@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import path from "node:path";
 import esbuild from "esbuild";
 
 const BRIDGED_EXPORTS = [
@@ -59,6 +60,17 @@ const BRIDGED_EXPORTS = [
   "API_ENDPOINTS",
 ];
 
+const TEMPLATES = {
+  roop: {
+    entry: "roop/index.ts",
+    outfile: "dist/roop/roop.bundle.js",
+  },
+  atelier: {
+    entry: "atelier/index.ts",
+    outfile: "dist/atelier/atelier.bundle.js",
+  },
+};
+
 const stripStyledJsxPlugin = {
   name: "strip-styled-jsx",
   setup(build) {
@@ -118,13 +130,36 @@ const remoteBridgePlugin = {
   },
 };
 
-await esbuild.build({
-  entryPoints: ["roop/index.ts"],
-  bundle: true,
-  format: "esm",
-  platform: "browser",
-  jsx: "automatic",
-  minify: true,
-  outfile: "dist/roop/roop.bundle.js",
-  plugins: [stripStyledJsxPlugin, remoteBridgePlugin],
-});
+const requestedArg = (process.argv[2] || "all").toLowerCase().trim();
+const targets =
+  requestedArg === "all"
+    ? Object.entries(TEMPLATES)
+    : TEMPLATES[requestedArg]
+      ? [[requestedArg, TEMPLATES[requestedArg]]]
+      : [];
+
+if (targets.length === 0) {
+  console.error(
+    `Unknown template "${requestedArg}". Available: all, ${Object.keys(TEMPLATES).join(", ")}`
+  );
+  process.exit(1);
+}
+
+for (const [name, cfg] of targets) {
+  if (!fs.existsSync(cfg.entry)) {
+    console.warn(`[skip] ${name}: entry file not found at ${cfg.entry}`);
+    continue;
+  }
+  fs.mkdirSync(path.dirname(cfg.outfile), { recursive: true });
+  await esbuild.build({
+    entryPoints: [cfg.entry],
+    bundle: true,
+    format: "esm",
+    platform: "browser",
+    jsx: "automatic",
+    minify: true,
+    outfile: cfg.outfile,
+    plugins: [stripStyledJsxPlugin, remoteBridgePlugin],
+  });
+  console.log(`[built] ${name} -> ${cfg.outfile}`);
+}
