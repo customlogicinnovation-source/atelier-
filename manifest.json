@@ -2,21 +2,9 @@
   "$schema": "https://json-schema.org/draft-07/schema#",
   "name": "atelier-templates",
   "version": "1.0.0",
-  "description": "External store templates repository for Your Own Store (YOS)",
-  "defaultTemplate": "beauty.roop",
+  "description": "Auto-discovered YOS templates manifest",
+  "defaultTemplate": "fashion.atelier",
   "templates": {
-    "beauty.roop": {
-      "id": "beauty.roop",
-      "name": "Roop",
-      "category": "beauty",
-      "version": "1.0.0",
-      "path": "roop",
-      "entry": "roop/index.ts",
-      "component": "roop/Template.tsx",
-      "assets": {
-        "bundle": "dist/roop/roop.bundle.js"
-      }
-    },
     "fashion.atelier": {
       "id": "fashion.atelier",
       "name": "Atelier",
@@ -27,6 +15,30 @@
       "component": "atelier/Template.tsx",
       "assets": {
         "bundle": "dist/atelier/atelier.bundle.js"
+      }
+    },
+    "fashion.luxe": {
+      "id": "fashion.luxe",
+      "name": "Luxe",
+      "category": "fashion",
+      "version": "1.0.0",
+      "path": "luxe",
+      "entry": "luxe/Template.tsx",
+      "component": "luxe/Template.tsx",
+      "assets": {
+        "bundle": "dist/luxe/luxe.bundle.js"
+      }
+    },
+    "fashion.roop": {
+      "id": "fashion.roop",
+      "name": "Roop",
+      "category": "fashion",
+      "version": "1.0.0",
+      "path": "roop",
+      "entry": "roop/index.ts",
+      "component": "roop/Template.tsx",
+      "assets": {
+        "bundle": "dist/roop/roop.bundle.js"
       }
     }
   }

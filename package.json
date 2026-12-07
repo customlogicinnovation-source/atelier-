@@ -5,10 +5,14 @@
   "scripts": {
     "build:roop": "node build.mjs roop",
     "build:atelier": "node build.mjs atelier",
-    "build": "node build.mjs all"
+    "build": "node scripts/sync-templates.mjs && node build.mjs all",
+    "sync:templates": "node scripts/sync-templates.mjs",
+    "build:all": "node scripts/sync-templates.mjs && node build.mjs all",
+    "build:luxe": "node build.mjs luxe"
   },
   "devDependencies": {
     "esbuild": "^0.24.2",
     "lucide-react": "^0.460.0"
-  }
+  },
+  "type": "module"
 }
