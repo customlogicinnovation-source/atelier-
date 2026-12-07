@@ -16,6 +16,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -27,6 +29,16 @@ jobs:
 
       - name: Auto-sync package.json & manifest.json
         run: node scripts/sync-templates.mjs
+
+      - name: Commit updated manifest.json & package.json to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add manifest.json package.json
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: auto-sync manifest.json & package.json [skip ci]"
+            git push origin HEAD:main
+          fi
 
       - name: Build all discovered template bundles
         run: |
@@ -45,11 +57,14 @@ jobs:
           name: yos-templates-v${{ steps.meta.outputs.version }}
           path: dist/
 
-      - name: Publish available GitHub Release Assets
+      - name: Ensure release exists & publish available assets
         run: |
+          VERSION="${{ steps.meta.outputs.version }}"
+          TAG="v$VERSION"
+          gh release create "$TAG" --generate-notes || true
           shopt -s nullglob
           ASSETS=(dist/manifest.json dist/*/*.bundle.js)
           echo "Publishing assets: ${ASSETS[*]}"
-          gh release upload "v${{ steps.meta.outputs.version }}" "${ASSETS[@]}" --clobber || true
+          gh release upload "$TAG" "${ASSETS[@]}" --clobber
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
