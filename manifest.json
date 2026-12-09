@@ -9,7 +9,7 @@
       "id": "fashion.atelier",
       "name": "Atelier",
       "category": "fashion",
-      "version": "1.0.1",
+      "version": "1.0.0",
       "path": "atelier",
       "entry": "atelier/index.ts",
       "component": "atelier/Template.tsx",
