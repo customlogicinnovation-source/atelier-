@@ -5,6 +5,18 @@
   "description": "Auto-discovered YOS templates manifest",
   "defaultTemplate": "fashion.atelier",
   "templates": {
+    "fashion.aakar": {
+      "id": "fashion.aakar",
+      "name": "Aakar",
+      "category": "fashion",
+      "version": "1.0.0",
+      "path": "aakar",
+      "entry": "aakar/index.ts",
+      "component": "aakar/Template.tsx",
+      "assets": {
+        "bundle": "dist/aakar/aakar.bundle.js"
+      }
+    },
     "fashion.atelier": {
       "id": "fashion.atelier",
       "name": "Atelier",

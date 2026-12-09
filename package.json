@@ -8,7 +8,8 @@
     "build": "node scripts/sync-templates.mjs && node build.mjs all",
     "sync:templates": "node scripts/sync-templates.mjs",
     "build:all": "node scripts/sync-templates.mjs && node build.mjs all",
-    "build:luxe": "node build.mjs luxe"
+    "build:luxe": "node build.mjs luxe",
+    "build:aakar": "node build.mjs aakar"
   },
   "devDependencies": {
     "@tailwindcss/cli": "^4.1.0",
