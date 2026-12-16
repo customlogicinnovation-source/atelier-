@@ -17,6 +17,18 @@
         "bundle": "dist/aakar/aakar.bundle.js"
       }
     },
+    "fashion.atelier": {
+      "id": "fashion.atelier",
+      "name": "Atelier",
+      "category": "fashion",
+      "version": "1.0.0",
+      "path": "atelier",
+      "entry": "atelier/index.ts",
+      "component": "atelier/Template.tsx",
+      "assets": {
+        "bundle": "dist/atelier/atelier.bundle.js"
+      }
+    },
     "fashion.luxe": {
       "id": "fashion.luxe",
       "name": "Luxe",
