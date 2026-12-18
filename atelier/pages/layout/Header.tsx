@@ -123,6 +123,16 @@ function isColorDark(color: string): boolean {
   return false;
 }
 
+function sanitizeAnnouncementHtml(html: string): string {
+  return String(html || "")
+    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "")
+    .replace(/<style[\s\S]*?>[\s\S]*?<\/style>/gi, "")
+    .replace(/<iframe[\s\S]*?>[\s\S]*?<\/iframe>/gi, "")
+    .replace(/\son\w+="[^"]*"/gi, "")
+    .replace(/\son\w+='[^']*'/gi, "")
+    .replace(/javascript:/gi, "");
+}
+
 function scrollToCollectionTop() {
   if (typeof window === "undefined") return;
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -488,9 +498,12 @@ export function AtelierHeader({
             color: p.announcementText,
           }}
         >
-          <div className="mx-auto max-w-[1600px] px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.22em] sm:px-6 sm:py-2 sm:text-[11px] sm:tracking-[0.28em] 2xl:max-w-[1800px] 2xl:px-12">
-            {p.announcement}
-          </div>
+          <div
+            className="mx-auto max-w-[1600px] px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.22em] sm:px-6 sm:py-2 sm:text-[11px] sm:tracking-[0.28em] 2xl:max-w-[1800px] 2xl:px-12"
+            dangerouslySetInnerHTML={{
+              __html: sanitizeAnnouncementHtml(p.announcement),
+            }}
+          />
         </div>
       )}
 
